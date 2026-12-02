@@ -1,36 +1,34 @@
-# AIS Anomalous Track Detection (2021)
+# AIS 이상항적 탐지 (2021)
 
-AIS 선박 항적 특징값으로 이상항적을 이진 분류한 실험 노트북 — 2021년 7월 작업 기록.
+AIS 항적에서 뽑은 특징값으로 이상항적을 이진 분류한 실험 노트북입니다. 2021년 7월에 작업한 기록입니다.
 
-A July 2021 experiment notebook: binary classification of anomalous vessel tracks from AIS-derived features.
+## 데이터 (저장소에 포함하지 않음)
 
-## Data (not included)
+내부 PostgreSQL DB에서 2021년 4월 항적 구간 약 102만 건(6분 단위)을 불러와 AIS 선종 테이블과 결합했습니다. 결합 후 데이터는 968,234건입니다.
 
-About 1.02M track segments (6-minute windows, April 2021) read from an internal PostgreSQL database, joined with an AIS ship-type table (968,234 rows after the join).
-
-| Feature | Description |
+| 특징 | 설명 |
 |---|---|
-| `change_cnt`, `change_cnt2` | Course-change counts within the window (two thresholds) |
-| `min_cog`, `max_cog` | Min / max course-over-ground change |
-| `avg_sog`, `min_sog`, `max_sog` | Speed-over-ground statistics |
-| `nm` | AIS ship type, one-hot encoded (37 categories) |
-| `abnormal` | Label: `ab` → 1, `no` → 0 (normal 938,149 / abnormal 30,085) |
+| `change_cnt`, `change_cnt2` | 구간 내 침로 변경 횟수 (기준값 2종) |
+| `min_cog`, `max_cog` | 대지침로(COG) 변화량 최소/최대 |
+| `avg_sog`, `min_sog`, `max_sog` | 대지속력(SOG) 통계 |
+| `nm` | AIS 선종, 원-핫 인코딩 (37개 범주) |
+| `abnormal` | 라벨: `ab` → 1, `no` → 0 (정상 938,149건 / 이상 30,085건) |
 
-Missing COG values were filled with 0, and features were scaled with `MinMaxScaler`. The data used a 70/30 train/test split.
+COG 결측값은 0으로 채우고, `MinMaxScaler`로 정규화했습니다. 학습:테스트는 7:3으로 나눴습니다.
 
-## Models
+## 모델
 
-- **Logistic regression** — test accuracy 0.99986
-- **DNN** (Keras: Dense 20 → 10 → 1, ReLU/sigmoid, RMSprop, 50 epochs) — test loss ≈ 7.6e-11
+- **로지스틱 회귀**: 테스트 정확도 0.99986
+- **DNN** (Keras, Dense 20 → 10 → 1, ReLU/sigmoid, RMSprop, 50 에폭): 테스트 손실 약 7.6e-11
 
-The near-perfect scores suggest the label was derived from rules on these same features, so the models mostly re-learn those rules.
+점수가 거의 완벽한 것으로 보아, 라벨이 같은 특징값에 규칙을 적용해 만들어졌고 모델은 그 규칙을 다시 학습한 것으로 보입니다.
 
-## Privacy / de-identification
+## 비식별화
 
-- DB host, credentials and table names are replaced with environment variables (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`) and generic table names.
-- Vessel identifiers (MMSI) in cell outputs are replaced with pseudonyms (`VESSEL_0001`, …).
-- Server paths are removed. No raw data or trained model files are included.
+- DB 접속정보(호스트, 계정, 비밀번호)와 테이블명은 환경변수(`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`)와 일반적인 이름으로 바꿨습니다.
+- 셀 출력의 선박 식별번호(MMSI)는 가명(`VESSEL_0001` 등)으로 바꿨습니다.
+- 서버 경로는 지웠습니다. 원본 데이터와 학습된 모델 파일은 포함하지 않았습니다.
 
-## Requirements
+## 실행 환경
 
-Python 3.7, pandas, numpy, psycopg2, scikit-learn, TensorFlow 2.x (Keras), seaborn.
+Python 3.7, pandas, numpy, psycopg2, scikit-learn, TensorFlow 2.x (Keras), seaborn
